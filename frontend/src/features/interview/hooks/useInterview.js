@@ -23,7 +23,10 @@ export const useInterview = () => {
             return { success: true, data: response.interviewReport }
         } catch (error) {
             console.log(error)
-            const errorMsg = error.response?.data?.message || error.response?.data?.error || error.message || "Unknown error"
+            const errorData = error.response?.data
+            const errorMsg = (errorData && typeof errorData === 'object')
+                ? (errorData.error ? `${errorData.message}: ${errorData.error}` : (errorData.message || "Unknown server error"))
+                : (error.message || "Unknown error")
             return { success: false, error: errorMsg }
         } finally {
             setLoading(false)

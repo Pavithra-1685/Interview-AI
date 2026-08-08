@@ -14,7 +14,11 @@ async function generateInterViewReportController(req, res) {
         if (req.file) {
             try {
                 const resumeContent = await (new pdfParse.PDFParse({ data: new Uint8Array(req.file.buffer) })).getText()
-                resumeText = resumeContent.text ? resumeContent.text.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000) : ""
+                if (resumeContent && typeof resumeContent.text === 'string') {
+                    resumeText = resumeContent.text.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                } else if (resumeContent && typeof resumeContent === 'string') {
+                    resumeText = resumeContent.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                }
             } catch (err) {
                 console.error("Failed to parse resume PDF:", err)
             }
@@ -46,6 +50,7 @@ async function generateInterViewReportController(req, res) {
             resume: resumeText,
             selfDescription,
             jobDescription,
+            title: interViewReportByAi.title || "Untitled Interview Plan",
             ...interViewReportByAi
         })
 

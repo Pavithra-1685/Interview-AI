@@ -84,7 +84,7 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
 `
 
     const response = await ai.models.generateContent({
-        model: "gemini-3.1-flash-lite",
+        model: "gemini-3.5-flash",
         contents: prompt,
         config: {
             responseMimeType: "application/json",
@@ -126,7 +126,7 @@ async function generateResumeHtml({ resume, selfDescription, jobDescription }) {
                     `
 
     const response = await ai.models.generateContent({
-        model: "gemini-3.1-flash-lite",
+        model: "gemini-3.5-flash",
         contents: prompt,
         config: {
             responseMimeType: "application/json",
@@ -148,15 +148,15 @@ async function testGeminiConnection() {
     
     try {
         const response = await ai.models.generateContent({
-            model: "gemini-3.1-flash-lite",
+            model: "gemini-3.5-flash",
             contents: "Hello, this is a test.",
         });
-        results.gemini_3_1_flash_lite = {
+        results.gemini_3_5_flash = {
             success: true,
             text: response.text
         };
     } catch (err) {
-        results.gemini_3_1_flash_lite = {
+        results.gemini_3_5_flash = {
             success: false,
             error: err.message,
             stack: err.stack
@@ -165,15 +165,15 @@ async function testGeminiConnection() {
 
     try {
         const response = await ai.models.generateContent({
-            model: "gemini-3-flash-preview",
+            model: "gemini-3.5-flash-lite",
             contents: "Hello, this is a test.",
         });
-        results.gemini_3_flash_preview = {
+        results.gemini_3_5_flash_lite = {
             success: true,
             text: response.text
         };
     } catch (err) {
-        results.gemini_3_flash_preview = {
+        results.gemini_3_5_flash_lite = {
             success: false,
             error: err.message,
             stack: err.stack
