@@ -130,7 +130,18 @@ async function generateResumePdfController(req, res) {
 
         const { resume, jobDescription, selfDescription } = interviewReport
 
-        const htmlContent = await generateResumeHtml({ resume, jobDescription, selfDescription })
+        const userModel = require("../models/user.model")
+        const user = await userModel.findById(req.user.id || interviewReport.user)
+        const candidateName = user ? user.username : ""
+        const candidateEmail = user ? user.email : ""
+
+        const htmlContent = await generateResumeHtml({ 
+            resume, 
+            jobDescription, 
+            selfDescription,
+            candidateName,
+            candidateEmail
+        })
 
         res.status(200).json({
             status: "success",

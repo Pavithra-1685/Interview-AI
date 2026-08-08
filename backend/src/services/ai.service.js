@@ -98,7 +98,7 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
 
 
 
-async function generateResumeHtml({ resume, selfDescription, jobDescription }) {
+async function generateResumeHtml({ resume, selfDescription, jobDescription, candidateName, candidateEmail }) {
 
     const resumePdfSchema = {
         type: "OBJECT",
@@ -112,17 +112,20 @@ async function generateResumeHtml({ resume, selfDescription, jobDescription }) {
     }
 
     const prompt = `Generate a tailored, professional resume for a candidate with the following details:
+                        Candidate Name: ${candidateName || "Not provided"}
+                        Candidate Email: ${candidateEmail || "Not provided"}
                         Resume context / Existing resume data: ${resume || "Not provided"}
                         Self Description: ${selfDescription || "Not provided"}
                         Target Job Description: ${jobDescription}
 
                         CRITICAL GUIDELINES & CONSTRAINTS:
                         1. STRICT FACTUAL ADHERENCE: You MUST base all the professional details of the resume (candidate name, contact info, job roles, company names, employment dates, credentials, and achievements) strictly on the provided "Resume context / Existing resume data" and "Self Description".
-                        2. NO FABRICATION / HALLUCINATION: Under no circumstances should you invent, fabricate, or hallucinate any fictitious employers, educational degrees, graduation dates, project details, certifications, or work experiences that are not mentioned in the candidate's input.
-                        3. TAILOR WITH CONTEXT: To tailor the resume for the target Job Description, highlight and prioritize the candidate's actual matching skills, adjust the wording of their existing achievements to align with keywords from the Job Description, and restructure the layout to emphasize relevant experience. Do NOT invent new achievements or skills the candidate does not have.
-                        4. DUMMY INFORMATION / PLACEHOLDERS: If contact info (like phone or email) is not present in the provided details, leave standard placeholders (e.g., "[Email]" or "[Phone]") instead of making up fake contact information.
-                        5. OUTPUT FORMAT: The response should be a JSON object with a single field "html" containing the raw HTML content of the resume. 
-                        6. STYLING & STRUCTURE: The HTML content must be beautifully formatted, modern, and structured using clean HTML/CSS suitable for PDF conversion (via page print). Make it simple, elegant, ATS-friendly, and ensure it prints cleanly on 1-2 pages. Do not include markdown code block formatting (like \`\`\`html) inside the JSON string value.
+                        2. USE PROVIDED IDENTITY: If Candidate Name is provided, you MUST use "${candidateName}" as the name of the candidate in the resume. If Candidate Email is provided, you MUST use "${candidateEmail}" as the email of the candidate in the resume. Do not change or invent a different name or email if these are provided.
+                        3. NO FABRICATION / HALLUCINATION: Under no circumstances should you invent, fabricate, or hallucinate any fictitious employers, educational degrees, graduation dates, project details, certifications, or work experiences that are not mentioned in the candidate's input.
+                        4. TAILOR WITH CONTEXT: To tailor the resume for the target Job Description, highlight and prioritize the candidate's actual matching skills, adjust the wording of their existing achievements to align with keywords from the Job Description, and restructure the layout to emphasize relevant experience. Do NOT invent new achievements or skills the candidate does not have.
+                        5. DUMMY INFORMATION / PLACEHOLDERS: If contact info (like phone or email) is not present in the provided details, leave standard placeholders (e.g., "[Email]" or "[Phone]") instead of making up fake contact information.
+                        6. OUTPUT FORMAT: The response should be a JSON object with a single field "html" containing the raw HTML content of the resume. 
+                        7. STYLING & STRUCTURE: The HTML content must be beautifully formatted, modern, and structured using clean HTML/CSS suitable for PDF conversion (via page print). Make it simple, elegant, ATS-friendly, and ensure it prints cleanly on 1-2 pages. Do not include markdown code block formatting (like \`\`\`html) inside the JSON string value.
                     `
 
     const response = await ai.models.generateContent({
