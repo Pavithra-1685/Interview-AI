@@ -13,29 +13,38 @@ async function generateInterViewReportController(req, res) {
         let resumeText = ""
         if (req.file) {
             try {
-                const isPdf = req.file.mimetype === "application/pdf" || (req.file.originalname && req.file.originalname.toLowerCase().endsWith(".pdf"))
-                const isDocx = req.file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || (req.file.originalname && req.file.originalname.toLowerCase().endsWith(".docx"))
+                const buffer = req.file.buffer
+                const magic = buffer.slice(0, 4).toString("hex").toUpperCase()
                 
-                if (isPdf) {
-                    const resumeContent = await (new pdfParse.PDFParse({ data: new Uint8Array(req.file.buffer) })).getText()
+                // PDF magic: 25504446 (%PDF)
+                if (magic === "25504446") {
+                    const resumeContent = await (new pdfParse.PDFParse({ data: new Uint8Array(buffer) })).getText()
                     if (resumeContent && typeof resumeContent.text === 'string') {
-                        resumeText = resumeContent.text.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                        resumeText = resumeContent.text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').substring(0, 4000)
                     } else if (resumeContent && typeof resumeContent === 'string') {
-                        resumeText = resumeContent.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                        resumeText = resumeContent.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').substring(0, 4000)
                     }
-                } else if (isDocx) {
+                }
+                // Zip/Docx magic starts with PK (504B0304)
+                else if (magic.startsWith("504B")) {
                     const mammoth = require("mammoth")
-                    const result = await mammoth.extractRawText({ buffer: req.file.buffer })
+                    const result = await mammoth.extractRawText({ buffer })
                     if (result && typeof result.value === 'string') {
-                        resumeText = result.value.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                        resumeText = result.value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').substring(0, 4000)
                     }
-                } else {
-                    // Generic fallback for any other text/document format
-                    const fileText = req.file.buffer.toString("utf8")
-                    resumeText = fileText.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                }
+                // Fallback for everything else (.txt, .rtf, .doc, etc.)
+                else {
+                    const fileText = buffer.toString("utf8")
+                    resumeText = fileText.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').substring(0, 4000)
                 }
             } catch (err) {
-                console.error("Failed to parse resume file:", err)
+                console.error("Primary parser failed, trying absolute text fallback:", err)
+                try {
+                    resumeText = req.file.buffer.toString("utf8").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').substring(0, 4000)
+                } catch (fallbackErr) {
+                    console.error("Absolute fallback failed:", fallbackErr)
+                }
             }
         }
         const { selfDescription, jobDescription } = req.body
