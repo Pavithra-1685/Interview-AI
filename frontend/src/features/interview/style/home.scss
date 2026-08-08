@@ -220,6 +220,12 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
         background-color: rgba($accent, 0.05);
     }
 
+    &--drag-active {
+        border-color: $accent;
+        background-color: rgba($accent, 0.12);
+        box-shadow: 0 0 0 4px rgba($accent, 0.15);
+    }
+
     &__icon {
         color: $accent;
         margin-bottom: 0.25rem;
