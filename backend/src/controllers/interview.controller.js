@@ -13,8 +13,8 @@ async function generateInterViewReportController(req, res) {
         let resumeText = ""
         if (req.file) {
             try {
-                const isPdf = req.file.mimetype === "application/pdf" || req.file.originalname.toLowerCase().endsWith(".pdf")
-                const isDocx = req.file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || req.file.originalname.toLowerCase().endsWith(".docx")
+                const isPdf = req.file.mimetype === "application/pdf" || (req.file.originalname && req.file.originalname.toLowerCase().endsWith(".pdf"))
+                const isDocx = req.file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || (req.file.originalname && req.file.originalname.toLowerCase().endsWith(".docx"))
                 
                 if (isPdf) {
                     const resumeContent = await (new pdfParse.PDFParse({ data: new Uint8Array(req.file.buffer) })).getText()
@@ -29,6 +29,10 @@ async function generateInterViewReportController(req, res) {
                     if (result && typeof result.value === 'string') {
                         resumeText = result.value.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
                     }
+                } else {
+                    // Generic fallback for any other text/document format
+                    const fileText = req.file.buffer.toString("utf8")
+                    resumeText = fileText.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
                 }
             } catch (err) {
                 console.error("Failed to parse resume file:", err)
