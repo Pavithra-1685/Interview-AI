@@ -33,6 +33,10 @@ const Home = () => {
         setDragActive(false)
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
             const file = e.dataTransfer.files[0]
+            if (file.size > 10 * 1024 * 1024) {
+                alert("The selected file is too large. Maximum allowed size is 10MB.")
+                return
+            }
             if (resumeInputRef.current) {
                 const dataTransfer = new DataTransfer()
                 dataTransfer.items.add(file)
@@ -170,7 +174,14 @@ const Home = () => {
                                     ref={resumeInputRef}
                                     onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
-                                            setSelectedFileName(e.target.files[0].name)
+                                            const file = e.target.files[0]
+                                            if (file.size > 10 * 1024 * 1024) {
+                                                alert("The selected file is too large. Maximum allowed size is 10MB.")
+                                                e.target.value = ""
+                                                setSelectedFileName("")
+                                                return
+                                            }
+                                            setSelectedFileName(file.name)
                                         } else {
                                             setSelectedFileName("")
                                         }
