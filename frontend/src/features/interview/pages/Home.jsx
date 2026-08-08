@@ -33,7 +33,9 @@ const Home = () => {
         setDragActive(false)
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
             const file = e.dataTransfer.files[0]
-            if (file.type === "application/pdf" || file.name.endsWith(".pdf")) {
+            const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
+            const isDocx = file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || file.name.toLowerCase().endsWith(".docx")
+            if (isPdf || isDocx) {
                 if (resumeInputRef.current) {
                     const dataTransfer = new DataTransfer()
                     dataTransfer.items.add(file)
@@ -41,7 +43,7 @@ const Home = () => {
                     setSelectedFileName(file.name)
                 }
             } else {
-                alert("Only PDF resumes are supported currently. Please upload a PDF file.")
+                alert("Only PDF and DOCX resumes are supported. Please upload a valid resume file.")
             }
         }
     }
@@ -169,16 +171,18 @@ const Home = () => {
                                 <p className='dropzone__title'>
                                     {selectedFileName ? `Selected: ${selectedFileName}` : "Click to upload or drag & drop"}
                                 </p>
-                                <p className='dropzone__subtitle'>PDF (Max 5MB)</p>
+                                <p className='dropzone__subtitle'>PDF or DOCX (Max 5MB)</p>
                                 <input
                                     ref={resumeInputRef}
                                     onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
                                             const file = e.target.files[0]
-                                            if (file.type === "application/pdf" || file.name.endsWith(".pdf")) {
+                                            const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")
+                                            const isDocx = file.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || file.name.toLowerCase().endsWith(".docx")
+                                            if (isPdf || isDocx) {
                                                 setSelectedFileName(file.name)
                                             } else {
-                                                alert("Only PDF resumes are supported currently. Please upload a PDF file.")
+                                                alert("Only PDF and DOCX resumes are supported. Please upload a valid resume file.")
                                                 e.target.value = ""
                                                 setSelectedFileName("")
                                             }
@@ -190,7 +194,7 @@ const Home = () => {
                                     type='file'
                                     id='resume'
                                     name='resume'
-                                    accept='.pdf'
+                                    accept='.pdf,.docx'
                                 />
                             </label>
                         </div>

@@ -13,14 +13,25 @@ async function generateInterViewReportController(req, res) {
         let resumeText = ""
         if (req.file) {
             try {
-                const resumeContent = await (new pdfParse.PDFParse({ data: new Uint8Array(req.file.buffer) })).getText()
-                if (resumeContent && typeof resumeContent.text === 'string') {
-                    resumeText = resumeContent.text.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
-                } else if (resumeContent && typeof resumeContent === 'string') {
-                    resumeText = resumeContent.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                const isPdf = req.file.mimetype === "application/pdf" || req.file.originalname.toLowerCase().endsWith(".pdf")
+                const isDocx = req.file.mimetype === "application/vnd.openxmlformats-officedocument.wordprocessingml.document" || req.file.originalname.toLowerCase().endsWith(".docx")
+                
+                if (isPdf) {
+                    const resumeContent = await (new pdfParse.PDFParse({ data: new Uint8Array(req.file.buffer) })).getText()
+                    if (resumeContent && typeof resumeContent.text === 'string') {
+                        resumeText = resumeContent.text.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                    } else if (resumeContent && typeof resumeContent === 'string') {
+                        resumeText = resumeContent.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                    }
+                } else if (isDocx) {
+                    const mammoth = require("mammoth")
+                    const result = await mammoth.extractRawText({ buffer: req.file.buffer })
+                    if (result && typeof result.value === 'string') {
+                        resumeText = result.value.replace(/[^\x20-\x7E\n\r\t]/g, '').substring(0, 3000)
+                    }
                 }
             } catch (err) {
-                console.error("Failed to parse resume PDF:", err)
+                console.error("Failed to parse resume file:", err)
             }
         }
         const { selfDescription, jobDescription } = req.body
