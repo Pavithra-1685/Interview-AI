@@ -1,6 +1,7 @@
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const cors = require('cors');
+const connectToDB = require('./config/database');
 
 const app = express();
 
@@ -13,6 +14,7 @@ const allowedOrigins = [
   'http://localhost:5174',
   'http://localhost:3000',
   'https://interview-ai-two-roan.vercel.app',
+  process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
   process.env.FRONTEND_URL
 ].filter(Boolean).map(url => url.trim().replace(/\/$/, ""));
 
@@ -27,13 +29,22 @@ app.use(cors({
     credentials: true
 }));
 
+const ensureDBConnection = async (req, res, next) => {
+    try {
+        await connectToDB();
+        next();
+    } catch (err) {
+        next(err);
+    }
+};
+
 /*importing routes*/
 const authRouter = require('./routes/auth.routes');
 const interviewRouter = require('./routes/interview.routes')
 
 /*using routes*/
-app.use('/api/auth',authRouter);
-app.use('/api/interview',interviewRouter);
+app.use('/api/auth', ensureDBConnection, authRouter);
+app.use('/api/interview', ensureDBConnection, interviewRouter);
 
 app.get('/', (req, res) => {
     res.status(200).json({

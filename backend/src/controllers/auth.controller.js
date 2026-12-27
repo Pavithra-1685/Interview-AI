@@ -7,7 +7,7 @@ const cookieOptions = {
   httpOnly: true,
   maxAge: 24 * 60 * 60 * 1000, // 1 day
   secure: process.env.NODE_ENV === 'production',
-  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+  sameSite: process.env.CROSS_SITE_COOKIES === 'true' ? 'none' : 'lax'
 };
 
 const { maxAge: _maxAge, ...clearCookieOptions } = cookieOptions;
