@@ -31,8 +31,8 @@ interviewRouter.get("/", authMiddleware.authUser, interviewController.getAllInte
 
 
 /**
- * @route GET /api/interview/resume/pdf
- * @description generate resume pdf on the basis of user self description, resume content and job description.
+ * @route POST /api/interview/resume/pdf/:interviewReportId
+ * @description generate resume html/pdf on the basis of user self description, resume content and job description.
  * @access private
  */
 interviewRouter.post("/resume/pdf/:interviewReportId", authMiddleware.authUser, interviewController.generateResumePdfController)
@@ -40,8 +40,8 @@ interviewRouter.post("/resume/pdf/:interviewReportId", authMiddleware.authUser, 
 /**
  * @route GET /api/interview/test-gemini
  * @description test Gemini API connectivity and configurations.
- * @access public
+ * @access private
  */
-interviewRouter.get("/test-gemini", interviewController.testGeminiController)
+interviewRouter.get("/test-gemini", authMiddleware.authUser, interviewController.testGeminiController)
 
 module.exports = interviewRouter

@@ -4,6 +4,35 @@ import { InterviewContext } from "../interview.context"
 import { useParams } from "react-router"
 
 
+const sanitizeResumeHtml = (rawHtml) => {
+    const doc = new DOMParser().parseFromString(rawHtml, "text/html")
+    const forbiddenTags = "script, iframe, object, embed, applet, base, meta[http-equiv], link[rel='import']"
+    doc.querySelectorAll(forbiddenTags).forEach((el) => el.remove())
+
+    const urlAttrs = new Set(["href", "src", "action", "formaction", "xlink:href"])
+    doc.querySelectorAll("*").forEach((el) => {
+        for (const attr of Array.from(el.attributes)) {
+            const name = attr.name.toLowerCase()
+            if (name.startsWith("on")) {
+                el.removeAttribute(attr.name)
+                continue
+            }
+            if (urlAttrs.has(name)) {
+                const normalized = attr.value.replace(/[\u0000-\u0020\u007F]/g, "").toLowerCase()
+                if (
+                    normalized.startsWith("javascript:") ||
+                    normalized.startsWith("vbscript:") ||
+                    normalized.startsWith("data:text/html")
+                ) {
+                    el.removeAttribute(attr.name)
+                }
+            }
+        }
+    })
+
+    return `<!DOCTYPE html>${doc.documentElement.outerHTML}`
+}
+
 export const useInterview = () => {
 
     const context = useContext(InterviewContext)
@@ -35,6 +64,7 @@ export const useInterview = () => {
 
     const getReportById = async (interviewId) => {
         setLoading(true)
+        setReport(null)
         let response = null
         try {
             response = await getInterviewReportById(interviewId)
@@ -72,23 +102,20 @@ export const useInterview = () => {
             const data = await generateResumePdf({ interviewReportId })
             if (data && data.html) {
                 if (printWindow) {
+                    const safeHtml = sanitizeResumeHtml(data.html)
                     printWindow.document.open()
-                    printWindow.document.write(data.html)
-                    
-                    const autoPrintScript = printWindow.document.createElement("script")
-                    autoPrintScript.innerHTML = `
-                        window.onload = function() {
-                            window.print();
-                        };
-                        setTimeout(function() {
-                            if (!window.printCalled) {
-                                window.print();
-                                window.printCalled = true;
-                            }
-                        }, 1000);
-                    `
-                    printWindow.document.body.appendChild(autoPrintScript)
+                    printWindow.document.write(safeHtml)
                     printWindow.document.close()
+
+                    let printed = false
+                    const triggerPrint = () => {
+                        if (printed || printWindow.closed) return
+                        printed = true
+                        printWindow.focus()
+                        printWindow.print()
+                    }
+                    printWindow.addEventListener("load", triggerPrint, { once: true })
+                    setTimeout(triggerPrint, 800)
                 }
             } else {
                 if (printWindow) printWindow.close()

@@ -148,7 +148,6 @@ async function generateResumeHtml({ resume, selfDescription, jobDescription, can
 async function testGeminiConnection() {
     const results = {};
     results.apiKeyPresent = !!process.env.GOOGLE_GENAI_API_KEY;
-    results.apiKeyLength = process.env.GOOGLE_GENAI_API_KEY ? process.env.GOOGLE_GENAI_API_KEY.length : 0;
     
     try {
         const response = await ai.models.generateContent({
@@ -162,8 +161,7 @@ async function testGeminiConnection() {
     } catch (err) {
         results.gemini_3_5_flash = {
             success: false,
-            error: err.message,
-            stack: err.stack
+            error: err.message
         };
     }
 
@@ -179,8 +177,7 @@ async function testGeminiConnection() {
     } catch (err) {
         results.gemini_3_5_flash_lite = {
             success: false,
-            error: err.message,
-            stack: err.stack
+            error: err.message
         };
     }
 

@@ -10,6 +10,8 @@ const cookieOptions = {
   sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
 };
 
+const { maxAge: _maxAge, ...clearCookieOptions } = cookieOptions;
+
 /**
  * @name registerUserController
  * @desc Register a new user, expects username, email and password in the request body
@@ -80,6 +82,12 @@ async function loginUserController(req,res){
   try {
     const { email, password } = req.body;
 
+    if (!email || !password) {
+      return res.status(400).json({
+        message: "Please provide email and password"
+      })
+    }
+
     const user = await userModel.findOne({ email });
 
     if (!user) {
@@ -128,16 +136,23 @@ async function loginUserController(req,res){
  */
 
 async function logoutUserController(req,res){
-  const token = req.cookies.token;
+  try {
+    const token = req.cookies.token;
 
-  if (token) {
-    await tokenBlacklistModel.create({ token });
+    if (token) {
+      await tokenBlacklistModel.create({ token });
+    }
+
+    res.clearCookie('token', clearCookieOptions);
+    res.status(200).json({
+      message: "Logout successful"
+    });
+  } catch (error) {
+    console.error("Logout error:", error);
+    res.status(500).json({
+      message: "An error occurred during logout."
+    });
   }
-
-  res.clearCookie('token', cookieOptions);
-  res.status(200).json({
-    message: "Logout successful"
-  });
 }
 
 /**
@@ -146,17 +161,29 @@ async function logoutUserController(req,res){
  * @access Private
  */
 async function getMeController(req, res) {
-  const user = await userModel.findById(req.user.id);
+  try {
+    const user = await userModel.findById(req.user.id);
 
-  res.status(200).json({
-    message: "User information retrieved successfully",
-    user: {
-      id: user._id, 
-      username: user.username,
-      email: user.email
+    if (!user) {
+      return res.status(404).json({
+        message: "User not found"
+      });
     }
-  });
 
+    res.status(200).json({
+      message: "User information retrieved successfully",
+      user: {
+        id: user._id, 
+        username: user.username,
+        email: user.email
+      }
+    });
+  } catch (error) {
+    console.error("Get user error:", error);
+    res.status(500).json({
+      message: "An error occurred while retrieving user information."
+    });
+  }
 }
 
 module.exports = {

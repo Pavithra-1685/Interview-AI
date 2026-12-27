@@ -57,10 +57,15 @@ app.use((err, req, res, next) => {
         });
     }
     
-    res.status(err.status || 500).json({
-        message: err.message || "Internal server error occurred.",
-        error: err.stack
-    });
+    const response = {
+        message: err.message || "Internal server error occurred."
+    };
+
+    if (!isProduction && err.message) {
+        response.error = err.message;
+    }
+
+    res.status(err.status || 500).json(response);
 });
 
 module.exports = app;
