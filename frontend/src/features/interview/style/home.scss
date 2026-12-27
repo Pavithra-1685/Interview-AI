@@ -324,6 +324,79 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
     &:active {
         transform: scale(0.98);
     }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+}
+
+.selected-file-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.45rem 0.75rem;
+    background-color: $bg-panel;
+    border: 1px solid $border-color;
+    border-radius: 0.45rem;
+
+    &__name {
+        font-size: 0.8rem;
+        color: $text-primary;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+.remove-file-btn {
+    flex-shrink: 0;
+    background: none;
+    border: 1px solid rgba($accent, 0.35);
+    color: $accent-alt;
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.2rem 0.55rem;
+    border-radius: 0.35rem;
+    cursor: pointer;
+    font-family: $font-stack;
+    transition: background-color 0.15s, color 0.15s;
+
+    &:hover {
+        background-color: rgba($accent, 0.15);
+        color: #fff;
+    }
+}
+
+.error-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin: 0 1.5rem 1rem;
+    padding: 0.75rem 1rem;
+    background-color: rgba(#ff4d4d, 0.12);
+    border: 1px solid rgba(#ff4d4d, 0.4);
+    border-radius: 0.5rem;
+    color: #ff8a8a;
+    font-size: 0.85rem;
+    line-height: 1.4;
+
+    &__close {
+        flex-shrink: 0;
+        background: none;
+        border: none;
+        color: #ff8a8a;
+        font-size: 1.2rem;
+        line-height: 1;
+        cursor: pointer;
+        padding: 0 0.2rem;
+
+        &:hover {
+            color: #fff;
+        }
+    }
 }
 
 .recent-reports{
@@ -365,6 +438,8 @@ $font-stack:     system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Robot
 .page-footer {
     display: flex;
     gap: 1.5rem;
+    font-size: 0.8rem;
+    color: $text-muted;
 
     a {
         font-size: 0.8rem;

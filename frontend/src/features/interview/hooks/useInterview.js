@@ -42,14 +42,16 @@ export const useInterview = () => {
         throw new Error("useInterview must be used within an InterviewProvider")
     }
 
-    const { loading, setLoading, report, setReport, reports, setReports } = context
+    const { loading, setLoading, reportsLoading, setReportsLoading, report, setReport, reports, setReports } = context
 
     const generateReport = async ({ jobDescription, selfDescription, resumeFile }) => {
         setLoading(true)
         try {
             const response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
-            setReport(response.interviewReport)
-            return { success: true, data: response.interviewReport }
+            const created = response.interviewReport
+            setReport(created)
+            setReports((prev) => [ created, ...prev.filter((r) => r._id !== created._id) ])
+            return { success: true, data: created }
         } catch (error) {
             console.log(error)
             const errorData = error.response?.data
@@ -78,7 +80,7 @@ export const useInterview = () => {
     }
 
     const getReports = async () => {
-        setLoading(true)
+        setReportsLoading(true)
         let response = null
         try {
             response = await getAllInterviewReports()
@@ -86,69 +88,47 @@ export const useInterview = () => {
         } catch (error) {
             console.log(error)
         } finally {
-            setLoading(false)
+            setReportsLoading(false)
         }
 
         return response ? response.interviewReports : []
     }
 
     const getResumePdf = async (interviewReportId) => {
-        const printWindow = window.open("", "_blank")
-        if (printWindow) {
-            printWindow.document.write("<html><head><title>Generating Resume...</title><style>body{background:#0d1117;color:#fff;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;} h2{font-weight:400;animation:pulse 1.5s infinite;} @keyframes pulse{0%,100%{opacity:0.6;}50%{opacity:1;}}</style></head><body><h2>Generating your tailored resume, please wait...</h2></body></html>")
-        }
-
         try {
             const data = await generateResumePdf({ interviewReportId })
             if (data && data.html) {
-                if (printWindow) {
-                    const safeHtml = sanitizeResumeHtml(data.html)
-                    printWindow.document.open()
-                    printWindow.document.write(safeHtml)
-                    printWindow.document.close()
-
-                    let printed = false
-                    const triggerPrint = () => {
-                        if (printed || printWindow.closed) return
-                        printed = true
-                        printWindow.focus()
-                        printWindow.print()
-                    }
-                    printWindow.addEventListener("load", triggerPrint, { once: true })
-                    setTimeout(triggerPrint, 800)
-                }
-            } else {
-                if (printWindow) printWindow.close()
-                alert("Failed to generate resume HTML.")
+                return { success: true, html: sanitizeResumeHtml(data.html) }
             }
-        }
-        catch (error) {
+            return { success: false, error: "Failed to generate resume HTML." }
+        } catch (error) {
             console.log(error)
-            if (printWindow) printWindow.close()
-            
+
             let serverError = "An unknown error occurred."
             if (error.response?.data) {
                 const data = error.response.data
                 if (typeof data === "object") {
-                    serverError = data.error?.message || data.message || JSON.stringify(data)
+                    serverError = data.error?.message || data.error || data.message || JSON.stringify(data)
                 } else {
                     serverError = data
                 }
             } else {
                 serverError = error.message
             }
-            alert("Error generating resume:\n\n" + serverError)
+            return { success: false, error: serverError }
         }
     }
 
     useEffect(() => {
         if (interviewId) {
-            getReportById(interviewId)
+            if (!report || report._id !== interviewId) {
+                getReportById(interviewId)
+            }
         } else {
             getReports()
         }
     }, [ interviewId ])
 
-    return { loading, report, reports, generateReport, getReportById, getReports, getResumePdf }
+    return { loading, reportsLoading, report, reports, generateReport, getReportById, getReports, getResumePdf }
 
 }

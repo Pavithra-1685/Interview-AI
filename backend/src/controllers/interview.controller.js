@@ -105,7 +105,7 @@ async function getInterviewReportByIdController(req, res) {
             })
         }
 
-        const interviewReport = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id })
+        const interviewReport = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id }).lean()
 
         if (!interviewReport) {
             return res.status(404).json({
@@ -131,7 +131,7 @@ async function getInterviewReportByIdController(req, res) {
  */
 async function getAllInterviewReportsController(req, res) {
     try {
-        const interviewReports = await interviewReportModel.find({ user: req.user.id }).sort({ createdAt: -1 }).select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan")
+        const interviewReports = await interviewReportModel.find({ user: req.user.id }).sort({ createdAt: -1 }).select("-resume -selfDescription -jobDescription -__v -technicalQuestions -behavioralQuestions -skillGaps -preparationPlan").lean()
 
         res.status(200).json({
             message: "Interview reports fetched successfully.",
@@ -159,7 +159,7 @@ async function generateResumePdfController(req, res) {
             })
         }
 
-        const interviewReport = await interviewReportModel.findOne({ _id: interviewReportId, user: req.user.id })
+        const interviewReport = await interviewReportModel.findOne({ _id: interviewReportId, user: req.user.id }).select("resume jobDescription selfDescription").lean()
 
         if (!interviewReport) {
             return res.status(404).json({
@@ -170,7 +170,7 @@ async function generateResumePdfController(req, res) {
         const { resume, jobDescription, selfDescription } = interviewReport
 
         const userModel = require("../models/user.model")
-        const user = await userModel.findById(req.user.id)
+        const user = await userModel.findById(req.user.id).select("username email").lean()
         const candidateName = user ? user.username : ""
         const candidateEmail = user ? user.email : ""
 

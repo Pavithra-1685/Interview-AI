@@ -647,3 +647,148 @@ $severity-low: #3fb950;
         align-items: stretch;
     }
 }
+
+.report-title-bar {
+    margin-bottom: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    &__label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: $accent;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: $text-primary;
+        line-height: 1.3;
+    }
+}
+
+.inline-error {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    padding: 0.75rem 1rem;
+    background-color: rgba($severity-high, 0.12);
+    border: 1px solid rgba($severity-high, 0.4);
+    border-radius: 0.5rem;
+    color: #ff8a8a;
+    font-size: 0.85rem;
+
+    &__close {
+        flex-shrink: 0;
+        background: none;
+        border: none;
+        color: #ff8a8a;
+        font-size: 1.2rem;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover {
+            color: #fff;
+        }
+    }
+}
+
+.interview-nav .button.primary-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+.resume-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background-color: rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.resume-modal {
+    width: 100%;
+    max-width: 960px;
+    height: 90vh;
+    background-color: $bg-card;
+    border: 1px solid $border-color;
+    border-radius: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+    &__header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid $border-color;
+
+        h2 {
+            margin: 0;
+            font-size: 1rem;
+            font-weight: 600;
+            color: $text-primary;
+        }
+    }
+
+    &__actions {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+
+    &__close {
+        background-color: $bg-panel;
+        border: 1px solid $border-color;
+        color: $text-primary;
+        font-family: $font-stack;
+        font-size: 0.85rem;
+        font-weight: 500;
+        padding: 0.55rem 0.9rem;
+        border-radius: 0.5rem;
+        cursor: pointer;
+
+        &:hover {
+            border-color: $accent;
+            color: #fff;
+        }
+    }
+
+    &__frame {
+        flex: 1;
+        width: 100%;
+        border: none;
+        background-color: #fff;
+    }
+}
+
+@media (max-width: 576px) {
+    .resume-modal-backdrop {
+        padding: 0.5rem;
+    }
+
+    .resume-modal {
+        height: 94vh;
+
+        &__header {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        &__actions {
+            justify-content: flex-end;
+        }
+    }
+}

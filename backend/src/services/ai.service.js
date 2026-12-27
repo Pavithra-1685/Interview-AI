@@ -1,5 +1,7 @@
 const { GoogleGenAI } = require("@google/genai")
 
+const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"
+
 const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_GENAI_API_KEY
 })
@@ -84,7 +86,7 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
 `
 
     const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: DEFAULT_GEMINI_MODEL,
         contents: prompt,
         config: {
             responseMimeType: "application/json",
@@ -130,7 +132,7 @@ async function generateResumeHtml({ resume, selfDescription, jobDescription, can
                     `
 
     const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: DEFAULT_GEMINI_MODEL,
         contents: prompt,
         config: {
             responseMimeType: "application/json",

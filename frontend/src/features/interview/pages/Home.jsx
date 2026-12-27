@@ -6,13 +6,14 @@ import { useAuth } from '../../auth/hooks/useAuth.js'
 
 const Home = () => {
 
-    const { loading, generateReport,reports } = useInterview()
+    const { loading, reportsLoading, generateReport, reports } = useInterview()
     const { user, handleLogout } = useAuth()
     const [ jobDescription, setJobDescription ] = useState("")
     const [ selfDescription, setSelfDescription ] = useState("")
     const [ selectedFileName, setSelectedFileName ] = useState("")
     const [ profileDropdownOpen, setProfileDropdownOpen ] = useState(false)
     const [ dragActive, setDragActive ] = useState(false)
+    const [ formError, setFormError ] = useState("")
     
     const resumeInputRef = useRef()
     const dropdownRef = useRef()
@@ -27,6 +28,13 @@ const Home = () => {
         }
     }
 
+    const clearSelectedFile = () => {
+        if (resumeInputRef.current) {
+            resumeInputRef.current.value = ""
+        }
+        setSelectedFileName("")
+    }
+
     const handleDrop = (e) => {
         e.preventDefault()
         e.stopPropagation()
@@ -34,9 +42,10 @@ const Home = () => {
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
             const file = e.dataTransfer.files[0]
             if (file.size > 10 * 1024 * 1024) {
-                alert("The selected file is too large. Maximum allowed size is 10MB.")
+                setFormError("The selected file is too large. Maximum allowed size is 10MB.")
                 return
             }
+            setFormError("")
             if (resumeInputRef.current) {
                 const dataTransfer = new DataTransfer()
                 dataTransfer.items.add(file)
@@ -61,14 +70,15 @@ const Home = () => {
     }, [])
 
     const handleGenerateReport = async () => {
+        setFormError("")
         if (!jobDescription || !jobDescription.trim()) {
-            alert("Job Description is required to generate an interview strategy.")
+            setFormError("Job Description is required to generate an interview strategy.")
             return
         }
 
         const resumeFile = resumeInputRef.current?.files?.[ 0 ]
         if (!resumeFile && (!selfDescription || !selfDescription.trim())) {
-            alert("Please either upload a Resume or provide a Quick Self-Description to give the AI context on your profile.")
+            setFormError("Please either upload a Resume or provide a Quick Self-Description to give the AI context on your profile.")
             return
         }
 
@@ -76,7 +86,7 @@ const Home = () => {
         if (result.success && result.data && result.data._id) {
             navigate(`/interview/${result.data._id}`)
         } else {
-            alert(`Failed to generate interview strategy: ${result.error || "Please verify your inputs and API keys."}`)
+            setFormError(`Failed to generate interview strategy: ${result.error || "Please verify your inputs and API keys."}`)
         }
     }
 
@@ -170,18 +180,19 @@ const Home = () => {
                                 <p className='dropzone__title'>
                                     {selectedFileName ? `Selected: ${selectedFileName}` : "Click to upload or drag & drop"}
                                 </p>
-                                <p className='dropzone__subtitle'>PDF, DOCX, TXT, or any format (Max 10MB)</p>
+                                <p className='dropzone__subtitle'>PDF, DOCX, DOC, TXT, RTF, or ODT (Max 10MB)</p>
                                 <input
                                     ref={resumeInputRef}
                                     onChange={(e) => {
                                         if (e.target.files && e.target.files[0]) {
                                             const file = e.target.files[0]
                                             if (file.size > 10 * 1024 * 1024) {
-                                                alert("The selected file is too large. Maximum allowed size is 10MB.")
+                                                setFormError("The selected file is too large. Maximum allowed size is 10MB.")
                                                 e.target.value = ""
                                                 setSelectedFileName("")
                                                 return
                                             }
+                                            setFormError("")
                                             setSelectedFileName(file.name)
                                         } else {
                                             setSelectedFileName("")
@@ -194,6 +205,20 @@ const Home = () => {
                                     accept='.pdf,.docx,.txt,.doc,.rtf,.odt'
                                 />
                             </label>
+                            {selectedFileName && (
+                                <div className='selected-file-bar'>
+                                    <span className='selected-file-bar__name' title={selectedFileName}>
+                                        {selectedFileName}
+                                    </span>
+                                    <button
+                                        type='button'
+                                        className='remove-file-btn'
+                                        onClick={clearSelectedFile}
+                                    >
+                                        Remove file
+                                    </button>
+                                </div>
+                            )}
                         </div>
 
                         {/* OR Divider */}
@@ -222,20 +247,41 @@ const Home = () => {
                     </div>
                 </div>
 
+                {/* Inline Error Banner */}
+                {formError && (
+                    <div className='error-banner' role='alert'>
+                        <span>{formError}</span>
+                        <button
+                            type='button'
+                            className='error-banner__close'
+                            onClick={() => setFormError("")}
+                            aria-label='Dismiss error'
+                        >
+                            &times;
+                        </button>
+                    </div>
+                )}
+
                 {/* Card Footer */}
                 <div className='interview-card__footer'>
-                    <span className='footer-info'>AI-Powered Strategy Generation &bull; Approx 30s</span>
+                    <span className='footer-info'>AI-Powered Strategy Generation &bull; Usually 5–10s</span>
                     <button
                         onClick={handleGenerateReport}
+                        disabled={loading}
                         className='generate-btn'>
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z" /></svg>
-                        Generate My Interview Strategy
+                        {loading ? 'Generating Strategy...' : 'Generate My Interview Strategy'}
                     </button>
                 </div>
             </div>
 
             {/* Recent Reports List */}
-            {reports.length > 0 && (
+            {reportsLoading && reports.length === 0 ? (
+                <section className='recent-reports'>
+                    <h2>My Recent Interview Plans</h2>
+                    <p className='report-meta'>Loading recent plans...</p>
+                </section>
+            ) : reports.length > 0 && (
                 <section className='recent-reports'>
                     <h2>My Recent Interview Plans</h2>
                     <ul className='reports-list'>
@@ -252,9 +298,7 @@ const Home = () => {
 
             {/* Page Footer */}
             <footer className='page-footer'>
-                <a href='#'>Privacy Policy</a>
-                <a href='#'>Terms of Service</a>
-                <a href='#'>Help Center</a>
+                <span>Interview-AI &bull; Powered by Google Gemini</span>
             </footer>
         </div>
     )

@@ -14,17 +14,18 @@ async function authUser(req, res, next) {
     }
 
     try {
-        const isTokenBlacklisted = await tokenBlacklistModel.findOne({
-            token
-        })
+        const decoded = jwt.verify(token, process.env.JWT_SECRET)
+
+        const isTokenBlacklisted = await tokenBlacklistModel
+            .findOne({ token })
+            .select("_id")
+            .lean()
 
         if (isTokenBlacklisted) {
             return res.status(401).json({
                 message: "token is invalid"
             })
         }
-
-        const decoded = jwt.verify(token, process.env.JWT_SECRET)
 
         req.user = decoded
 
