@@ -42,9 +42,16 @@ const ensureDBConnection = async (req, res, next) => {
 const authRouter = require('./routes/auth.routes');
 const interviewRouter = require('./routes/interview.routes')
 
+const unwrapHandler = (mod, name) => {
+    if (typeof mod === 'function') return mod;
+    if (mod && typeof mod.default === 'function') return mod.default;
+    console.error(`Invalid Express handler for ${name}:`, typeof mod, mod && Object.keys(mod));
+    return mod;
+};
+
 /*using routes*/
-app.use('/api/auth', ensureDBConnection, authRouter);
-app.use('/api/interview', ensureDBConnection, interviewRouter);
+app.use('/api/auth', ensureDBConnection, unwrapHandler(authRouter, 'authRouter'));
+app.use('/api/interview', ensureDBConnection, unwrapHandler(interviewRouter, 'interviewRouter'));
 
 app.get('/', (req, res) => {
     res.status(200).json({

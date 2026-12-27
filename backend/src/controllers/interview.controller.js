@@ -1,5 +1,4 @@
 const mongoose = require("mongoose")
-const pdfParse = require("pdf-parse")
 const { generateInterviewReport, generateResumeHtml, evaluateInterviewAnswer, testGeminiConnection } = require("../services/ai.service")
 const interviewReportModel = require("../models/interviewReport.model")
 
@@ -19,6 +18,7 @@ async function generateInterViewReportController(req, res) {
                 
                 // PDF magic: 25504446 (%PDF)
                 if (magic === "25504446") {
+                    const pdfParse = require("pdf-parse")
                     const resumeContent = await (new pdfParse.PDFParse({ data: new Uint8Array(buffer) })).getText()
                     if (resumeContent && typeof resumeContent.text === 'string') {
                         resumeText = resumeContent.text.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '').substring(0, 4000)
