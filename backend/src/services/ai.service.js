@@ -1,6 +1,11 @@
 const { GoogleGenAI } = require("@google/genai")
 
 const DEFAULT_GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite"
+const DETAILED_GEMINI_MODEL = "gemini-3.5-flash"
+
+function resolveModel(mode) {
+    return mode === "detailed" ? DETAILED_GEMINI_MODEL : DEFAULT_GEMINI_MODEL
+}
 
 const ai = new GoogleGenAI({
     apiKey: process.env.GOOGLE_GENAI_API_KEY
@@ -77,7 +82,7 @@ const interviewReportSchema = {
     required: [ "matchScore", "title", "technicalQuestions", "behavioralQuestions", "skillGaps", "preparationPlan" ]
 }
 
-async function generateInterviewReport({ resume, selfDescription, jobDescription }) {
+async function generateInterviewReport({ resume, selfDescription, jobDescription, mode = "fast" }) {
 
     const prompt = `Generate an interview report for a candidate with the following details:
                         Resume: ${resume}
@@ -86,7 +91,7 @@ async function generateInterviewReport({ resume, selfDescription, jobDescription
 `
 
     const response = await ai.models.generateContent({
-        model: DEFAULT_GEMINI_MODEL,
+        model: resolveModel(mode),
         contents: prompt,
         config: {
             responseMimeType: "application/json",
@@ -186,4 +191,51 @@ async function testGeminiConnection() {
     return results;
 }
 
-module.exports = { generateInterviewReport, generateResumeHtml, testGeminiConnection }
+const answerFeedbackSchema = {
+    type: "OBJECT",
+    properties: {
+        score: {
+            type: "INTEGER",
+            description: "Score from 0 to 100 evaluating how strong the candidate's answer is."
+        },
+        summary: {
+            type: "STRING",
+            description: "A concise 1-2 sentence overall evaluation of the answer."
+        },
+        strengths: {
+            type: "ARRAY",
+            items: { type: "STRING" },
+            description: "Up to 3 specific strengths in the candidate's answer."
+        },
+        improvements: {
+            type: "ARRAY",
+            items: { type: "STRING" },
+            description: "Up to 3 concrete suggestions to improve the answer."
+        }
+    },
+    required: [ "score", "summary", "strengths", "improvements" ]
+}
+
+async function evaluateInterviewAnswer({ question, intention, modelAnswer, userAnswer, roleTitle }) {
+    const prompt = `You are a concise, constructive technical and behavioral interviewer evaluating a candidate's practice answer for the role: ${roleTitle || "Software Role"}.
+
+Interview Question: ${question}
+Interviewer Intention: ${intention || "Assess clarity, depth, and relevance."}
+Reference Model Answer: ${modelAnswer || "N/A"}
+Candidate's Answer: ${userAnswer}
+
+Score honestly from 0 to 100 based on technical/behavioral accuracy, clarity, structure, and completeness. Keep feedback practical, specific, and brief.`
+
+    const response = await ai.models.generateContent({
+        model: DEFAULT_GEMINI_MODEL,
+        contents: prompt,
+        config: {
+            responseMimeType: "application/json",
+            responseSchema: answerFeedbackSchema,
+        }
+    })
+
+    return JSON.parse(response.text)
+}
+
+module.exports = { generateInterviewReport, generateResumeHtml, evaluateInterviewAnswer, testGeminiConnection }

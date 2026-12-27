@@ -31,6 +31,27 @@ interviewRouter.get("/", authMiddleware.authUser, interviewController.getAllInte
 
 
 /**
+ * @route DELETE /api/interview/report/:interviewId
+ * @description delete an interview report owned by the logged-in user.
+ * @access private
+ */
+interviewRouter.delete("/report/:interviewId", authMiddleware.authUser, interviewController.deleteInterviewReportController)
+
+/**
+ * @route PATCH /api/interview/report/:interviewId/progress
+ * @description toggle completion state of a roadmap task.
+ * @access private
+ */
+interviewRouter.patch("/report/:interviewId/progress", authMiddleware.authUser, interviewController.updateRoadmapProgressController)
+
+/**
+ * @route POST /api/interview/report/:interviewId/feedback
+ * @description evaluate a candidate's practice answer using AI.
+ * @access private
+ */
+interviewRouter.post("/report/:interviewId/feedback", authMiddleware.authUser, interviewController.evaluateAnswerController)
+
+/**
  * @route POST /api/interview/resume/pdf/:interviewReportId
  * @description generate resume html/pdf on the basis of user self description, resume content and job description.
  * @access private

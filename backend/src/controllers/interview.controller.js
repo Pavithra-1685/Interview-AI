@@ -1,6 +1,6 @@
 const mongoose = require("mongoose")
 const pdfParse = require("pdf-parse")
-const { generateInterviewReport, generateResumeHtml, testGeminiConnection } = require("../services/ai.service")
+const { generateInterviewReport, generateResumeHtml, evaluateInterviewAnswer, testGeminiConnection } = require("../services/ai.service")
 const interviewReportModel = require("../models/interviewReport.model")
 
 
@@ -48,7 +48,7 @@ async function generateInterViewReportController(req, res) {
                 }
             }
         }
-        const { selfDescription, jobDescription } = req.body
+        const { selfDescription, jobDescription, mode } = req.body
 
         if (!jobDescription || !jobDescription.trim()) {
             return res.status(400).json({
@@ -62,10 +62,13 @@ async function generateInterViewReportController(req, res) {
             })
         }
 
+        const aiMode = mode === "detailed" ? "detailed" : "fast"
+
         const interViewReportByAi = await generateInterviewReport({
             resume: resumeText,
             selfDescription,
-            jobDescription
+            jobDescription,
+            mode: aiMode
         });
         console.log("AI Response:");
         console.log(JSON.stringify(interViewReportByAi, null, 2));
@@ -195,6 +198,133 @@ async function generateResumePdfController(req, res) {
     }
 }
 
+async function deleteInterviewReportController(req, res) {
+    try {
+        const { interviewId } = req.params
+
+        if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({
+                message: "Invalid interview report ID."
+            })
+        }
+
+        const deleted = await interviewReportModel.findOneAndDelete({ _id: interviewId, user: req.user.id }).select("_id").lean()
+
+        if (!deleted) {
+            return res.status(404).json({
+                message: "Interview report not found."
+            })
+        }
+
+        res.status(200).json({
+            message: "Interview report deleted successfully.",
+            deletedId: deleted._id
+        })
+    } catch (error) {
+        console.error("Failed to delete interview report:", error)
+        res.status(500).json({
+            message: "Failed to delete interview report."
+        })
+    }
+}
+
+async function updateRoadmapProgressController(req, res) {
+    try {
+        const { interviewId } = req.params
+        const { taskKey, completed } = req.body
+
+        if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({
+                message: "Invalid interview report ID."
+            })
+        }
+
+        if (typeof taskKey !== "string" || !/^\d+-\d+$/.test(taskKey) || typeof completed !== "boolean") {
+            return res.status(400).json({
+                message: "Valid taskKey and completed boolean are required."
+            })
+        }
+
+        const update = completed
+            ? { $addToSet: { completedTasks: taskKey } }
+            : { $pull: { completedTasks: taskKey } }
+
+        const updated = await interviewReportModel.findOneAndUpdate(
+            { _id: interviewId, user: req.user.id },
+            update,
+            { new: true }
+        ).select("completedTasks").lean()
+
+        if (!updated) {
+            return res.status(404).json({
+                message: "Interview report not found."
+            })
+        }
+
+        res.status(200).json({
+            message: "Roadmap progress updated.",
+            completedTasks: updated.completedTasks || []
+        })
+    } catch (error) {
+        console.error("Failed to update roadmap progress:", error)
+        res.status(500).json({
+            message: "Failed to update roadmap progress."
+        })
+    }
+}
+
+async function evaluateAnswerController(req, res) {
+    try {
+        const { interviewId } = req.params
+        const { question, intention, modelAnswer, userAnswer } = req.body
+
+        if (!mongoose.Types.ObjectId.isValid(interviewId)) {
+            return res.status(400).json({
+                message: "Invalid interview report ID."
+            })
+        }
+
+        if (typeof question !== "string" || !question.trim() || typeof userAnswer !== "string" || !userAnswer.trim()) {
+            return res.status(400).json({
+                message: "Question and your answer are required."
+            })
+        }
+
+        if (userAnswer.length > 4000) {
+            return res.status(400).json({
+                message: "Answer is too long. Please keep it under 4000 characters."
+            })
+        }
+
+        const report = await interviewReportModel.findOne({ _id: interviewId, user: req.user.id }).select("title").lean()
+
+        if (!report) {
+            return res.status(404).json({
+                message: "Interview report not found."
+            })
+        }
+
+        const feedback = await evaluateInterviewAnswer({
+            question: question.trim(),
+            intention: typeof intention === "string" ? intention : "",
+            modelAnswer: typeof modelAnswer === "string" ? modelAnswer : "",
+            userAnswer: userAnswer.trim(),
+            roleTitle: report.title
+        })
+
+        res.status(200).json({
+            status: "success",
+            feedback
+        })
+    } catch (error) {
+        console.error("Failed to evaluate answer:", error)
+        res.status(500).json({
+            message: "Failed to evaluate answer.",
+            error: error.message
+        })
+    }
+}
+
 async function testGeminiController(req, res) {
     try {
         const results = await testGeminiConnection()
@@ -214,6 +344,9 @@ module.exports = {
     generateInterViewReportController, 
     getInterviewReportByIdController, 
     getAllInterviewReportsController, 
+    deleteInterviewReportController,
+    updateRoadmapProgressController,
+    evaluateAnswerController,
     generateResumePdfController,
     testGeminiController
 }

@@ -1,4 +1,12 @@
-import { getAllInterviewReports, generateInterviewReport, getInterviewReportById, generateResumePdf } from "../services/interview.api"
+import {
+    getAllInterviewReports,
+    generateInterviewReport,
+    getInterviewReportById,
+    generateResumePdf,
+    deleteInterviewReport,
+    updateRoadmapProgress,
+    evaluateAnswer
+} from "../services/interview.api"
 import { useContext, useEffect } from "react"
 import { InterviewContext } from "../interview.context"
 import { useParams } from "react-router"
@@ -44,10 +52,10 @@ export const useInterview = () => {
 
     const { loading, setLoading, reportsLoading, setReportsLoading, report, setReport, reports, setReports } = context
 
-    const generateReport = async ({ jobDescription, selfDescription, resumeFile }) => {
+    const generateReport = async ({ jobDescription, selfDescription, resumeFile, mode = "fast" }) => {
         setLoading(true)
         try {
-            const response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile })
+            const response = await generateInterviewReport({ jobDescription, selfDescription, resumeFile, mode })
             const created = response.interviewReport
             setReport(created)
             setReports((prev) => [ created, ...prev.filter((r) => r._id !== created._id) ])
@@ -119,6 +127,56 @@ export const useInterview = () => {
         }
     }
 
+    const deleteReport = async (id) => {
+        try {
+            await deleteInterviewReport(id)
+            setReports((prev) => prev.filter((r) => r._id !== id))
+            setReport((prev) => (prev && prev._id === id ? null : prev))
+            return { success: true }
+        } catch (error) {
+            return {
+                success: false,
+                error: error.response?.data?.message || error.message || "Failed to delete report."
+            }
+        }
+    }
+
+    const toggleTaskCompletion = async ({ interviewId: targetId, taskKey, completed }) => {
+        const previousTasks = report?.completedTasks || []
+        const optimisticTasks = completed
+            ? Array.from(new Set([ ...previousTasks, taskKey ]))
+            : previousTasks.filter((k) => k !== taskKey)
+
+        setReport((prev) => (prev && prev._id === targetId ? { ...prev, completedTasks: optimisticTasks } : prev))
+
+        try {
+            const data = await updateRoadmapProgress({ interviewId: targetId, taskKey, completed })
+            setReport((prev) => (prev && prev._id === targetId ? { ...prev, completedTasks: data.completedTasks } : prev))
+            return { success: true }
+        } catch (error) {
+            setReport((prev) => (prev && prev._id === targetId ? { ...prev, completedTasks: previousTasks } : prev))
+            return {
+                success: false,
+                error: error.response?.data?.message || error.message || "Failed to save progress."
+            }
+        }
+    }
+
+    const getAnswerFeedback = async ({ interviewId: targetId, question, intention, modelAnswer, userAnswer }) => {
+        try {
+            const data = await evaluateAnswer({ interviewId: targetId, question, intention, modelAnswer, userAnswer })
+            if (data && data.feedback) {
+                return { success: true, feedback: data.feedback }
+            }
+            return { success: false, error: "Invalid feedback response." }
+        } catch (error) {
+            return {
+                success: false,
+                error: error.response?.data?.error || error.response?.data?.message || error.message || "Failed to evaluate answer."
+            }
+        }
+    }
+
     useEffect(() => {
         if (interviewId) {
             if (!report || report._id !== interviewId) {
@@ -129,6 +187,18 @@ export const useInterview = () => {
         }
     }, [ interviewId ])
 
-    return { loading, reportsLoading, report, reports, generateReport, getReportById, getReports, getResumePdf }
+    return {
+        loading,
+        reportsLoading,
+        report,
+        reports,
+        generateReport,
+        getReportById,
+        getReports,
+        deleteReport,
+        toggleTaskCompletion,
+        getAnswerFeedback,
+        getResumePdf
+    }
 
 }
