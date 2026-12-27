@@ -1,6 +1,7 @@
 const { Router } = require('express');
 const authController = require('../controllers/auth.controller');
 const authmiddleware = require('../middleware/auth.middleware');
+const { authLimiter } = require('../middleware/rateLimit.middleware');
 
 const authRouter = Router();
 /** 
@@ -10,14 +11,14 @@ const authRouter = Router();
 */
 
 
-authRouter.post('/register', authController.registerUserController);
+authRouter.post('/register', authLimiter, authController.registerUserController);
 
 /**
  * @route POST /api/auth/login
  * @desc Login a user
  * @access Public
  */
-authRouter.post('/login', authController.loginUserController);
+authRouter.post('/login', authLimiter, authController.loginUserController);
 
 /**
  * @route GET /api/auth/logout
